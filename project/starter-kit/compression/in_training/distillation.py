@@ -1,6 +1,7 @@
 import os
 import json
 import time
+from functools import partial
 import torch
 import torch.nn as nn
 import torchvision.models as models
@@ -35,7 +36,14 @@ class MobileNetV3_Household_Small(nn.Module):
         inverted_residual_setting, last_channel = _mobilenet_v3_conf(
             "mobilenet_v3_small", width_mult=width_mult
         )
-        self.model = MobileNetV3(inverted_residual_setting, last_channel)
+        # torchvision's default BN momentum (0.01) assumes fine-tuning from
+        # pretrained weights; training this student from scratch with it leaves
+        # the BN running stats stuck near init, so eval-mode accuracy collapses
+        # to chance while train-mode accuracy climbs. Use the standard 0.1.
+        self.model = MobileNetV3(
+            inverted_residual_setting, last_channel,
+            norm_layer=partial(nn.BatchNorm2d, eps=0.001, momentum=0.1),
+        )
 
         # Replace the classifier with a compact head for the 10 household classes
         in_features = self.model.classifier[0].in_features

@@ -1,0 +1,140 @@
+{
+    "pipeline_name": "2_post-global-pruning_static-quant-fx",
+    "steps": [
+        {
+            "step_name": "global_pruning",
+            "step_args": {
+                "pruning_method": "global_unstructured",
+                "amount": "0.3"
+            },
+            "step_time_s": 0.10678267478942871,
+            "metrics": {
+                "accuracy": {
+                    "top1_acc": 87.7,
+                    "top5_acc": 99.6
+                },
+                "per_class_accuracy": {
+                    "clock": 93.0,
+                    "keyboard": 95.0,
+                    "lamp": 93.0,
+                    "telephone": 82.0,
+                    "television": 89.0,
+                    "bed": 88.0,
+                    "chair": 93.0,
+                    "couch": 70.0,
+                    "table": 83.0,
+                    "wardrobe": 91.0
+                },
+                "timing": {
+                    "cpu": {
+                        "total_time_ms": 768.3303356170654,
+                        "avg_time_ms": 7.683303356170654,
+                        "fps": 130.15235161798927
+                    }
+                },
+                "size": {
+                    "total_params": 1528106,
+                    "trainable_params": 1528106,
+                    "model_size_bytes": 6246341,
+                    "model_size_mb": 5.956974983215332
+                },
+                "memory": {
+                    "peak_memory_mb": null,
+                    "allocated_memory_mb": null
+                }
+            }
+        },
+        {
+            "step_name": "static_quantization",
+            "step_args": {
+                "backend": "fbgemm",
+                "calibration_num_batches": "8"
+            },
+            "step_time_s": 13.711077213287354,
+            "metrics": {
+                "accuracy": {
+                    "top1_acc": 79.9,
+                    "top5_acc": 98.6
+                },
+                "per_class_accuracy": {
+                    "clock": 82.0,
+                    "keyboard": 91.0,
+                    "lamp": 86.0,
+                    "telephone": 83.0,
+                    "television": 71.0,
+                    "bed": 81.0,
+                    "chair": 91.0,
+                    "couch": 65.0,
+                    "table": 83.0,
+                    "wardrobe": 65.0
+                },
+                "timing": {
+                    "cpu": {
+                        "total_time_ms": 729.0046215057373,
+                        "avg_time_ms": 7.290046215057373,
+                        "fps": 137.1733416359597
+                    }
+                },
+                "size": {
+                    "total_params": 1160,
+                    "trainable_params": 1112,
+                    "model_size_bytes": 1833349,
+                    "model_size_mb": 1.748417854309082
+                },
+                "memory": {
+                    "peak_memory_mb": null,
+                    "allocated_memory_mb": null
+                }
+            }
+        }
+    ],
+    "final_metrics": {
+        "accuracy": {
+            "top1_acc": 79.9,
+            "top5_acc": 98.6
+        },
+        "per_class_accuracy": {
+            "clock": 82.0,
+            "keyboard": 91.0,
+            "lamp": 86.0,
+            "telephone": 83.0,
+            "television": 71.0,
+            "bed": 81.0,
+            "chair": 91.0,
+            "couch": 65.0,
+            "table": 83.0,
+            "wardrobe": 65.0
+        },
+        "timing": {
+            "cpu": {
+                "total_time_ms": 727.8439998626709,
+                "avg_time_ms": 7.278439998626709,
+                "fps": 137.39207854824375
+            }
+        },
+        "size": {
+            "total_params": 1160,
+            "trainable_params": 1112,
+            "model_size_bytes": 1833349,
+            "model_size_mb": 1.748417854309082
+        },
+        "memory": {
+            "peak_memory_mb": null,
+            "allocated_memory_mb": null
+        }
+    },
+    "final_comparison": {
+        "name": "pipeline/2_post-global-pruning_static-quant-fx",
+        "model_size_mb": 1.748417854309082,
+        "total_params": 1112,
+        "accuracy": 79.9,
+        "size_reduction": 0.706492328869013,
+        "params_reduction": 0.9992723017905826,
+        "accuracy_change": -0.08299999999999998,
+        "requirements_met": false,
+        "cpu_inference_time_ms": 6.719114780426025,
+        "cpu_inference_speedup": 1.2173830042640676,
+        "cuda_inference_time_ms": null,
+        "cuda_inference_speedup": null
+    }
+}

@@ -117,8 +117,42 @@ def _prepare_qat_model(model: nn.Module, backend: str = "fbgemm") -> nn.Module:
     model.fuse_model(is_qat=True)
 
     # Attach the QAT qconfig: fake-quantize weights AND activations during
-    # training so the network learns to be robust to int8 rounding
-    model.qconfig = torch.ao.quantization.get_default_qat_qconfig(backend)
+    # training so the network learns to be robust to int8 rounding.
+    # Activations use the outlier-clipping observer: this model has rare huge
+    # activation spikes (single channels peaking ~70x above the 99.9th
+    # percentile) that make min/max-ranged fake-quant collapse accuracy to
+    # chance before training can adapt. Percentile-clipped ranges are
+    # accuracy-neutral in FP32 and give QAT a sane starting point.
+    from torch.ao.quantization import FakeQuantize, QConfig, default_per_channel_weight_fake_quant
+    from compression.post_training.quantization import ClippedMovingAverageMinMaxObserver
+    qconfig = QConfig(
+        activation=FakeQuantize.with_args(
+            observer=ClippedMovingAverageMinMaxObserver,
+            quant_min=0,
+            quant_max=255,
+            dtype=torch.quint8,
+            qscheme=torch.per_tensor_affine,
+            reduce_range=True,  # fbgemm kernels need 7-bit activations
+        ),
+        weight=default_per_channel_weight_fake_quant,
+    )
+    model.qconfig = qconfig
+
+    # Keep the stem (features.0) and first block (features.1) in FP32. The stem
+    # output has per-channel ranges spanning three orders of magnitude (one
+    # channel ~94x above the median channel range), so ANY per-tensor
+    # quantization of that tensor collapses accuracy to near-chance. The first
+    # well-conditioned tensor (max/median channel-range ratio ~2.7) is the
+    # output of features.1, so the int8 region starts there. In eager mode the
+    # quantized region must start at a QuantStub: the input stub becomes a
+    # no-op and a new stub is inserted after features.1.
+    model.model.quant.qconfig = None
+    for i in (0, 1):
+        model.model.features[i].qconfig = None
+    first_block = model.model.features[1]
+    model.model.features[1] = nn.Sequential(
+        first_block, torch.ao.quantization.QuantStub(qconfig)
+    )
 
     # Insert fake-quantization modules and observers throughout the model
     torch.ao.quantization.prepare_qat(model, inplace=True)

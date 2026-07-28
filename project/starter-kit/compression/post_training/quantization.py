@@ -12,8 +12,40 @@ from typing import Dict, Any, List, Optional, Tuple
 import torch
 import torch.nn as nn
 import torch.ao.quantization.quantize_fx as quantize_fx
+from torch.ao.quantization.observer import MovingAverageMinMaxObserver
 from torch.utils.data import DataLoader
 from tqdm import tqdm
+
+
+class ClippedMovingAverageMinMaxObserver(MovingAverageMinMaxObserver):
+    """MinMax observer that ignores extreme activation outliers.
+
+    The trained baseline has rare but huge activation spikes (e.g. one stem
+    channel peaks at ~570 while the 99.9th percentile of all activations is
+    ~8). A plain min/max observer stretches the int8 range over the spike,
+    which collapses every normal activation into a handful of quantization
+    levels and destroys accuracy. Clamping observed values to a high percentile
+    is accuracy-neutral in FP32 (verified: 88.2% -> 88.1% with a hard +/-16
+    clamp), so the observer measures ranges on percentile-clipped values; the
+    quantized kernels then saturate the rare spikes at the range boundary.
+    """
+
+    PERCENTILE = 0.999
+    MAX_SAMPLES = 100_000
+
+    def forward(self, x_orig):
+        x = x_orig.detach()
+        if x.numel() > 0:
+            flat = x.flatten().float()
+            # Deterministic strided subsample keeps quantile cheap on big tensors
+            if flat.numel() > self.MAX_SAMPLES:
+                step = flat.numel() // self.MAX_SAMPLES
+                flat = flat[::step]
+            bounds = torch.quantile(
+                flat, torch.tensor([1 - self.PERCENTILE, self.PERCENTILE])
+            )
+            super().forward(x.clamp(bounds[0].item(), bounds[1].item()))
+        return x_orig
 
 # Make MobileNetV3_Household model quantizable using stubs
 # The whole model is wrapped between a QuantStub (float -> int8 at the input) and
@@ -185,8 +217,35 @@ def _apply_static_quantization(
     # Make sure the chosen backend/engine is used for the quantized kernels
     torch.backends.quantized.engine = backend
 
-    # 1. Prepare: insert observers everywhere activations statistics are needed
-    qconfig_mapping = torch.ao.quantization.get_default_qconfig_mapping(backend)
+    # 1. Prepare: insert observers everywhere activations statistics are needed.
+    #    Activations use the outlier-clipping observer (see
+    #    ClippedMovingAverageMinMaxObserver): the default histogram/minmax
+    #    observers stretch the int8 range over rare huge spikes in this model
+    #    and accuracy collapses to near-chance.
+    qconfig = torch.ao.quantization.QConfig(
+        activation=ClippedMovingAverageMinMaxObserver.with_args(
+            dtype=torch.quint8,
+            qscheme=torch.per_tensor_affine,
+            reduce_range=True,  # fbgemm kernels need 7-bit activations to avoid overflow
+        ),
+        weight=torch.ao.quantization.default_per_channel_weight_observer,
+    )
+    qconfig_mapping = (
+        torch.ao.quantization.get_default_qconfig_mapping(backend).set_global(qconfig)
+    )
+
+    # Keep the stem (features.0) and first block (features.1) in FP32. The stem
+    # output has per-channel ranges spanning three orders of magnitude (one
+    # channel peaks ~94x above the median channel range), so ANY per-tensor
+    # quantization of that tensor - inside the stem or at the boundary into the
+    # next block - collapses accuracy to near-chance. The first well-conditioned
+    # tensor (max/median channel-range ratio ~2.7) is the output of features.1,
+    # so the int8 region starts there. These two layers are a tiny fraction of
+    # the network, so leaving them float costs ~nothing in size/speed.
+    import re
+    for module_name, _ in model.named_modules():
+        if re.search(r"features\.[01]$", module_name):
+            qconfig_mapping.set_module_name(module_name, None)
     example_inputs = (next(iter(calibration_data_loader))[0][:1],)
     prepared_model = quantize_fx.prepare_fx(model, qconfig_mapping, example_inputs)
 

@@ -1,0 +1,182 @@
+{
+    "pipeline_name": "1_post-global-pruning_dynamic-quant_torchscript",
+    "steps": [
+        {
+            "step_name": "global_pruning",
+            "step_args": {
+                "pruning_method": "global_unstructured",
+                "amount": "0.4"
+            },
+            "step_time_s": 0.1289823055267334,
+            "metrics": {
+                "accuracy": {
+                    "top1_acc": 85.8,
+                    "top5_acc": 99.7
+                },
+                "per_class_accuracy": {
+                    "clock": 93.0,
+                    "keyboard": 95.0,
+                    "lamp": 91.0,
+                    "telephone": 80.0,
+                    "television": 92.0,
+                    "bed": 86.0,
+                    "chair": 90.0,
+                    "couch": 67.0,
+                    "table": 73.0,
+                    "wardrobe": 91.0
+                },
+                "timing": {
+                    "cpu": {
+                        "total_time_ms": 653.3942222595215,
+                        "avg_time_ms": 6.533942222595215,
+                        "fps": 153.04696092075486
+                    }
+                },
+                "size": {
+                    "total_params": 1528106,
+                    "trainable_params": 1528106,
+                    "model_size_bytes": 6246341,
+                    "model_size_mb": 5.956974983215332
+                },
+                "memory": {
+                    "peak_memory_mb": null,
+                    "allocated_memory_mb": null
+                }
+            }
+        },
+        {
+            "step_name": "dynamic_quantization",
+            "step_args": {
+                "backend": "fbgemm"
+            },
+            "step_time_s": 0.05212211608886719,
+            "metrics": {
+                "accuracy": {
+                    "top1_acc": 86.0,
+                    "top5_acc": 99.7
+                },
+                "per_class_accuracy": {
+                    "clock": 93.0,
+                    "keyboard": 95.0,
+                    "lamp": 91.0,
+                    "telephone": 81.0,
+                    "television": 92.0,
+                    "bed": 87.0,
+                    "chair": 90.0,
+                    "couch": 67.0,
+                    "table": 73.0,
+                    "wardrobe": 91.0
+                },
+                "timing": {
+                    "cpu": {
+                        "total_time_ms": 877.8071403503418,
+                        "avg_time_ms": 8.778071403503418,
+                        "fps": 113.92023988331762
+                    }
+                },
+                "size": {
+                    "total_params": 927008,
+                    "trainable_params": 927008,
+                    "model_size_bytes": 4447753,
+                    "model_size_mb": 4.241707801818848
+                },
+                "memory": {
+                    "peak_memory_mb": null,
+                    "allocated_memory_mb": null
+                }
+            }
+        },
+        {
+            "step_name": "torchscript",
+            "step_args": {
+                "optimization_method": "torchscript",
+                "device": "cpu"
+            },
+            "step_time_s": 1.101104974746704,
+            "metrics": {
+                "accuracy": {
+                    "top1_acc": 86.0,
+                    "top5_acc": 99.7
+                },
+                "per_class_accuracy": {
+                    "clock": 93.0,
+                    "keyboard": 95.0,
+                    "lamp": 91.0,
+                    "telephone": 81.0,
+                    "television": 92.0,
+                    "bed": 87.0,
+                    "chair": 90.0,
+                    "couch": 67.0,
+                    "table": 73.0,
+                    "wardrobe": 91.0
+                },
+                "timing": {
+                    "cpu": {
+                        "total_time_ms": 506.6413879394531,
+                        "avg_time_ms": 5.066413879394531,
+                        "fps": 197.37826869357667
+                    }
+                },
+                "size": {
+                    "total_params": 1081317,
+                    "trainable_params": 1081317,
+                    "model_size_bytes": 4325271,
+                    "model_size_mb": 4.124899864196777
+                },
+                "memory": {
+                    "peak_memory_mb": null,
+                    "allocated_memory_mb": null
+                }
+            }
+        }
+    ],
+    "final_metrics": {
+        "accuracy": {
+            "top1_acc": 86.0,
+            "top5_acc": 99.7
+        },
+        "per_class_accuracy": {
+            "clock": 93.0,
+            "keyboard": 95.0,
+            "lamp": 91.0,
+            "telephone": 81.0,
+            "television": 92.0,
+            "bed": 87.0,
+            "chair": 90.0,
+            "couch": 67.0,
+            "table": 73.0,
+            "wardrobe": 91.0
+        },
+        "timing": {
+            "cpu": {
+                "total_time_ms": 526.0584354400635,
+                "avg_time_ms": 5.260584354400635,
+                "fps": 190.0929502562715
+            }
+        },
+        "size": {
+            "total_params": 1081317,
+            "trainable_params": 1081317,
+            "model_size_bytes": 4325271,
+            "model_size_mb": 4.124899864196777
+        },
+        "memory": {
+            "peak_memory_mb": null,
+            "allocated_memory_mb": null
+        }
+    },
+    "final_comparison": {
+        "name": "pipeline/1_post-global-pruning_dynamic-quant_torchscript",
+        "model_size_mb": 4.124899864196777,
+        "total_params": 1081317,
+        "accuracy": 86.0,
+        "size_reduction": 0.3075512528054424,
+        "params_reduction": 0.29238089504262144,
+        "accuracy_change": -0.02200000000000003,
+        "requirements_met": false,
+        "cpu_inference_time_ms": 5.207655429840088,
+        "cpu_inference_speedup": 1.6548671877611023,
+        "cuda_inference_time_ms": null,
+        "cuda_inference_speedup": null
+    }
+}

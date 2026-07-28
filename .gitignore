@@ -1,0 +1,5 @@
+# dataset is downloaded by the notebooks
+project/starter-kit/data/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
